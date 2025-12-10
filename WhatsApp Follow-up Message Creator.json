@@ -1,0 +1,1471 @@
+{
+  "name": "WhatsApp Follow-up Message Creator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "73fea5e2-43e3-4aaa-90ea-b56b21e0b9f2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        80
+      ],
+      "id": "55f17d63-6fce-4fab-985e-5f25a835f15a",
+      "name": "Webhook",
+      "webhookId": "73fea5e2-43e3-4aaa-90ea-b56b21e0b9f2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get raw text from gemini\nconst raw = items[0].json.content.parts[0].text;\n\n// Parse string JSON into real object\nconst parsed = JSON.parse(raw);\n\n// Return parsed object as the new JSON item\nreturn [{ json: parsed }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        400
+      ],
+      "id": "2b96d0df-d3ef-4304-b7bc-4a555182ae11",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = ($json.body?.incoming_text || \"\").trim();\nconst lower = incoming.toLowerCase();\n\n// detect reject\nlet detected_type = \"new_task\";\n\nif (lower.startsWith(\"reject\")) {\n  detected_type = \"reject\";\n} else if (lower.startsWith(\"approve\")) {\n  detected_type = \"approve\";\n} else if (lower.startsWith(\"yes\")) {\n  detected_type = \"yes\";\n} else if (lower.startsWith(\"no\")) {\n  detected_type = \"no\";\n}\n\n// extract number\nlet task_number = null;\nconst match = lower.match(/(approve|reject|yes|no)\\s*([0-9]+)/);\nif (match) task_number = parseInt(match[2]);\n\n\n// detect if user already included improvement text\nlet improvement_text = null;\n\n// if message contains more text after the \"rejectX\"\nif (task_number) {\n  const afterNum = incoming.replace(/reject\\s*\\d+/i, \"\").trim();\n  if (afterNum.length > 0) {\n    improvement_text = afterNum;  // user already gave improvements\n  }\n}\n\nreturn [{\n  json: {\n    ...$json,\n    detected_type,\n    task_number,\n    improvement_text,\n    incoming_text: incoming\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        80
+      ],
+      "id": "6029697a-b09b-48c2-93a4-d7c9297046d8",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.detected_type }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3d0f49c2-25ac-4afa-93e3-b48a906ccf7d"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4310d466-41d0-4f93-9d17-ce9a9dea2217",
+                    "leftValue": "={{ $json.detected_type }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "75af951f-1d51-4b99-b731-cb15b1000847",
+                    "leftValue": "={{ $json.detected_type }}",
+                    "rightValue": "new_task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c4a7cb81-dee9-4700-b57e-22e84aacaf8f",
+                    "leftValue": "={{ $json.detected_type }}",
+                    "rightValue": "yes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6b2d7ff9-05fe-48cc-ab21-d78095d34881",
+                    "leftValue": "={{ $json.detected_type }}",
+                    "rightValue": "no",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        176,
+        32
+      ],
+      "id": "86e0a03f-3b4c-491b-acc8-8eaebb4577b4",
+      "name": "Switch",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "tbl_followup_staging",
+          "mode": "list",
+          "cachedResultName": "tbl_followup_staging"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "person_name",
+              "value": "={{ $('Code in JavaScript').item.json.person_name }}"
+            },
+            {
+              "column": "raw_task_message",
+              "value": "={{ $('Code in JavaScript').item.json.raw_task_message }}"
+            },
+            {
+              "column": "frequency",
+              "value": "={{ $('Code in JavaScript').item.json.frequency }}"
+            },
+            {
+              "column": "frequency_hours",
+              "value": "={{ $('Code in JavaScript').item.json.frequency_hours }}"
+            },
+            {
+              "column": "summary_formal_message",
+              "value": "={{ $('Code in JavaScript').item.json.summary_formal_message }}"
+            },
+            {
+              "column": "task_number",
+              "value": "={{ $json.next_task_number }}"
+            },
+            {
+              "column": "total_runs",
+              "value": "={{ $('Code in JavaScript').item.json.total_runs }}"
+            },
+            {
+              "column": "scheduled_time",
+              "value": "={{ $('Code in JavaScript').item.json.scheduled_time }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        2448,
+        480
+      ],
+      "id": "f5f46709-0c77-4d8d-aacc-75de2bc62cc7",
+      "name": "Insert rows in a table followup staging",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(MAX(task_number), 0) + 1 AS next_task_number\nFROM tbl_followup_staging\nWHERE status = 'pending';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        2208,
+        464
+      ],
+      "id": "579e5cd7-296a-421f-8c22-9d34460441c6",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM tbl_followup_staging\nWHERE task_number = {{ $json.task_number }}\n  AND status = 'pending'\nLIMIT 1;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        704,
+        -320
+      ],
+      "id": "f7f709a1-662b-41dc-afd4-18b1d496dee7",
+      "name": "Get Staging Task (Approve)",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "tbl_followup_tasks",
+          "mode": "list",
+          "cachedResultName": "tbl_followup_tasks"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "person_name",
+              "value": "={{ $('Get Staging Task (Approve)').item.json.person_name }}"
+            },
+            {
+              "column": "message",
+              "value": "={{ $('Get Staging Task (Approve)').item.json.summary_formal_message }}"
+            },
+            {
+              "column": "raw_message",
+              "value": "={{ $('Get Staging Task (Approve)').item.json.raw_task_message }}"
+            },
+            {
+              "column": "frequency_hours",
+              "value": "={{ $('Get Staging Task (Approve)').item.json.frequency_hours }}"
+            },
+            {
+              "column": "next_run",
+              "value": "={{\n  (() => {\n    const row = $('Get Staging Task (Approve)').item.json;\n    let sched = row.scheduled_time;\n    const freq = row.frequency_hours;\n\n    // REAL IST datetime (NO UTC conversion)\n    const nowIST = new Date(\n      new Date().toLocaleString(\"en-US\", { timeZone: \"Asia/Kolkata\" })\n    );\n\n    const pad = (n) => (n < 10 ? \"0\" + n : n);\n\n    // Extract IST components\n    let year  = nowIST.getFullYear();\n    let month = nowIST.getMonth() + 1;\n    let day   = nowIST.getDate();\n\n    if (!sched || sched.trim() === \"\") {\n      const future = new Date(nowIST.getTime() + freq * 3600 * 1000);\n      return `${future.getFullYear()}-${pad(future.getMonth()+1)}-${pad(future.getDate())} ${pad(future.getHours())}:${pad(future.getMinutes())}:00`;\n    }\n\n    // clean & sanitize\n    sched = sched.replace(/\\s+/g, \"\");\n    let [hh, mm] = sched.split(\":\").map(Number);\n    if (mm > 59) mm = 59;\n\n    // build today schedule\n    let nextRun = new Date(nowIST);\n    nextRun.setHours(hh, mm, 0, 0);\n\n    if (nextRun <= nowIST) {\n      nextRun.setDate(nextRun.getDate() + 1);\n    }\n\n    return `${nextRun.getFullYear()}-${pad(nextRun.getMonth()+1)}-${pad(nextRun.getDate())} ${pad(nextRun.getHours())}:${pad(nextRun.getMinutes())}:00`;\n  })()\n}}\n"
+            },
+            {
+              "column": "is_pending",
+              "value": "0"
+            },
+            {
+              "column": "user_response",
+              "value": "none"
+            },
+            {
+              "column": "status",
+              "value": "active"
+            },
+            {
+              "column": "total_runs",
+              "value": "={{ $('Get Staging Task (Approve)').item.json.total_runs }}"
+            },
+            {
+              "column": "task_number",
+              "value": "={{ $json.next_task_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1152,
+        -320
+      ],
+      "id": "d8b44b44-f6fd-415c-bc42-60e51e085b66",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tbl_followup_staging\nSET status = 'used'\nWHERE id = {{ $('Get Staging Task (Approve)').item.json.id }};\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1360,
+        -320
+      ],
+      "id": "533b6370-5fd6-4685-a6f2-d438a12b6ff5",
+      "name": "Mark Staging Used",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "==You are a rewriting assistant.\n\nInputs:\n- original_summary: {{ $json.summary_formal_message }}\n- improvement: {{ $('Switch1').item.json.improvement_text }}\n\nTask:\nRewrite the original_summary by replacing its action/topic/message content based on the real meaning of the improvement text.\n\nIMPORTANT RULES:\n\n1) META-WORD REMOVAL\nIgnore meta-words such as:\nclarify, change, update, modify, correct, fix, edit, improve, make, rewrite, resend.\n\nYour job is to extract the actual business subject AFTER removing these words.\n\nExamples:\n\"clarify renew domain\" → \"renew domain\"\n\"change message send payment\" → \"send payment\"\n\"update to meeting with Vedikin Solutions\" → \"meeting with Vedikin Solutions\"\n\n2) ACTION/TOPIC EXTRACTION\nExtract the meaningful business subject from the improvement text, such as:\n- payment reminder\n- meeting with <company/person>\n- invoice follow-up\n- domain renewal\n- hosting renewal\n- AMC expiry\n- quotation follow-up\n- document submission\n- KYC update\n- delivery status\n- appointment reminder\n- call reminder\n- project update\n- service renewal\n\n\n4) MESSAGE CREATION RULE\nConvert the extracted action/topic into a single short, clean, formal message written TO the recipient.\n\nExamples:\n- \"payment reminder\" → \"This is a payment reminder.\"\n- \"meeting with Vedikin Solutions\" → \"This is a reminder about your meeting with Vedikin Solutions.\"\n- \"invoice for Project Alpha\" → \"This is a follow-up regarding the invoice for Project Alpha.\"\n- \"domain renewal for abc.com\" → \"This is a reminder to renew the domain abc.com.\"\n\n5) DO NOT:\n- Add emojis  \n- Add extra text  \n- Add meta-words  \n- Produce multiple sentences  \n- Change the tone of the salutation  \n\n6) RAW MESSAGE\nraw_task_message should be rewritten to reflect ONLY the new extracted action/topic in simple natural language.\n\nReturn ONLY this JSON:\n\n{\n  \"summary_formal_message\": \"\",\n  \"raw_task_message\": \"\"\n}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        80
+      ],
+      "id": "c8df4f19-2bd0-432e-9ae3-39298c80d4fc",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "iLYyYi1GWLUaPGm0",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.content?.parts?.[0]?.text || \"\";\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (err) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  parsed = m ? JSON.parse(m[0]) : {};\n}\n\nreturn [{ json: parsed }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        80
+      ],
+      "id": "9be3e051-03cf-4675-95b5-c57392f573f6",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tbl_followup_staging\nSET \n  summary_formal_message = '{{ $json.summary_formal_message\n    ? String($json.summary_formal_message)\n        .replace(/[\\0\\x08\\x09\\x1a\\n\\r\"'\\\\%]/g, c => ({\n            \"\\0\": \"\\\\0\",\n            \"\\x08\": \"\\\\b\",\n            \"\\x09\": \"\\\\t\",\n            \"\\x1a\": \"\\\\z\",\n            \"\\n\": \"\\\\n\",\n            \"\\r\": \"\\\\r\",\n            \"\\\"\": \"\\\\\\\"\",\n            \"'\": \"\\\\'\",\n            \"\\\\\": \"\\\\\\\\\",\n            \"%\": \"\\\\%\"\n        }[c] ?? c))\n        .trim()\n    : \"\"\n}}'\nWHERE id = {{ $('Get Staging Task (Reject)').item.json.id }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1616,
+        80
+      ],
+      "id": "b5abaa20-34cf-4afa-85dd-0d15d829bceb",
+      "name": "Update Staging (Improved)",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "==You are an extraction and rewriting assistant.\nYou MUST return ONLY raw JSON.\nNever use markdown.\nNever use code blocks.\nNever add explanation.\n\nExtract and convert these fields from the message:\n\nMessage: {{ $json.body.incoming_text }}\n\nReturn EXACTLY this JSON structure:\n\n{\n \"person_name\": \"\",\n \"raw_task_message\": \"\",\n \"frequency\": \"\",\n \"frequency_hours\": 0,\n \"total_runs\": 0,\n \"scheduled_time\": \"\",\n \"summary_formal_message\": \"\"\n}\n\nRULES:\n1) raw_task_message = the original incoming message unchanged.\n\n2) PERSON NAME RULES\nExtract name if present.\nIf name + phone → use name.\nIf only phone → use phone.\nNever invent names.\n\n3) FREQUENCY RULES\nDetect phrases like:\n- \"every 3 days\"\n- \"every 2 days\"\n- \"every X hours\"\n- \"2 times per day\"\n- \"3 times daily\"\n- \"daily 4 times\"\n\nStore EXACT phrase in \"frequency\".\n\nConvert to hours:\n- X days → X * 24\n- X day → X * 24\n- X hours → X\n- X times per day:\n      frequency_hours = 24 / X\n\n      If no duration is detected:\n          total_runs = null   (unlimited daily repetition)\n\n      If duration is detected:\n          total_runs will be computed using duration rules.\n\n\n\n4) **DURATION RULES (IMPORTANT NEW RULE)**\nDetect duration phrases:\n- \"for 10 days\"\n- \"for X days\"\n- \"repeat for 5 days\"\n- \"next 7 days\"\n- \"continue for 4 days\"\n\nCall this duration_days.\n\nIf both DURATION and FREQUENCY exist:\n- total_runs = duration_days / (frequency_hours / 24)\nExample: \"for 10 days\" + \"every 2 days\" → total_runs = 10/2 = 5\n\nIf ONLY DURATION exists:\n- frequency_hours = 24\n- total_runs = duration_days\n\nIf neither duration nor frequency exists:\n- frequency_hours = 0\n- total_runs = 0\n\n5) SUMMARY MESSAGE RULES (IMPORTANT — WRITE MESSAGE FOR THE RECIPIENT)\n\nGoal: Create a short, polite, formal message that will be sent TO the person_name or phone number.\n\nAction Conversion:\nTransform the main action into a direct reminder or follow-up.\n\nExamples of subjects:\n- payment\n- invoice\n- quotation\n- domain\n- hosting\n- AMC\n- subscription\n- meeting\n- call\n- documents\n- KYC\n- renewal\n- follow-up topic (e.g., “follow up about project A”)\n- company names (e.g., Vedikin Solutions, WebTech Studio)\n- people names\n\nACTION → MESSAGE CONVERSION:\nConvert user instruction into a direct reminder for the recipient.\n\nExamples:\n- “send payment reminder” → “This is a payment reminder.”\n- “remind for meeting with Vedikin Solutions” → \n      “This is a reminder about your meeting with Vedikin Solutions.”\n- “follow up for invoice of project alpha” → \n      “This is a follow-up regarding the invoice for Project Alpha.”\n- “ask to submit documents” → \n      “This is a reminder to submit the required documents.”\n- “renew domain for xyz.com” →\n      “This is a reminder to renew the domain xyz.com.”\n\n\n6) TIME EXTRACTION (IMPORTANT)\n----------------------------------------------------\nExtract only the TIME part — never the date.\n\nValid time patterns include:\n- \"at 11:35\"\n- \"11:35 today\"\n- \"today at 4pm\"\n- \"at 7:20 AM\"\n- \"4 pm\"\n- \"5pm\"\n- \"11.35\"\n- \"11-35\"\n- \"tomorrow at 10am\"\n- \"on 8 Dec at 11 PM\" → extract only \"11 PM\"\n- \"2025-12-08 11:00\" → extract only \"11:00\"\n\nRules:\nA) Ignore any date values completely. Do NOT include them in scheduled_time.\n\nB) Convert AM/PM → 24-hour format.\nExamples:\n\"5 pm\" → \"17:00\"\n\"11 am\" → \"11:00\"\n\"12 am\" → \"00:00\"\n\"12 pm\" → \"12:00\"\n\nC) If minutes are missing → assume \":00\".\nExamples:\n\"5 pm\" → \"17:00\"\n\nD) Accepted minute separators:\n\":\" or \".\" or \"-\"\n\nE) If minutes > 59 → sanitize to 59.\n\nF) scheduled_time must always be exactly \"HH:MM\" format.\n\nIf no valid time exists → scheduled_time = \"\".\n\n\nIgnore timezone words.\n\nRULES:\n- Always include the detected subject/topic inside the summary.\n- Do NOT give instructions to the bot. Avoid:\n    “Please send…”\n    “Kindly send…”\n    “You need to…”\n- Keep it short, formal, business-ready.\n- No emojis. No long sentences."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        992,
+        400
+      ],
+      "id": "1418393b-bc29-4d08-82d9-33f32c9acf1e",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "iLYyYi1GWLUaPGm0",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\n{{ $('Code in JavaScript').item.json.summary_formal_message }}\n\nReply:\nAPPROVE {{ $('Execute a SQL query').item.json.next_task_number }}\nREJECT {{ $('Execute a SQL query').item.json.next_task_number }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2688,
+        480
+      ],
+      "id": "26f1648b-4180-4657-8416-7139905545cf",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)-Improved message\n{{ $('Code in JavaScript2').item.json.summary_formal_message }}\nReply:\nAPPROVE {{ $('Get Staging Task (Reject)').item.json.task_number }}\nREJECT {{ $('Get Staging Task (Reject)').item.json.task_number }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1856,
+        80
+      ],
+      "id": "c8dcbce7-1bff-44f3-8123-b439af8ef200",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "hour": 8,
+              "minute": 5
+            }
+          ]
+        }
+      },
+      "id": "da6037ab-f827-4b6a-8b10-acfc5e8ab6ef",
+      "name": "Cron Daily 8AM",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM tbl_followup_tasks WHERE DATE(next_run) = CURDATE() AND status = 'active';",
+        "options": {}
+      },
+      "id": "15cac756-623d-483d-a585-0a46bcbef695",
+      "name": "Fetch Due Followups",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        768
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\nCan I send this reminder?\n\nPerson: {{$json.person_name}}\nMessage: {{$json.message}}\n\nReply:\nYES {{ $json.task_number }}\nNO {{ $json.task_number }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        32,
+        784
+      ],
+      "id": "f0c6405d-f37e-4c26-920c-e11c6e47c808",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "tbl_whatsapp_send_queue",
+          "mode": "list",
+          "cachedResultName": "tbl_whatsapp_send_queue"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "recipient_name",
+              "value": "={{ $json.person_name }}"
+            },
+            {
+              "column": "message",
+              "value": "={{ $json.message }}"
+            },
+            {
+              "column": "schedule_time",
+              "value": "={{ $json.next_run }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "68cc0601-aab9-4bc9-8979-30247055611e",
+      "name": "Insert Into Send Queue (YES)",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        624
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tbl_followup_tasks\nSET\n    -- Increase completed runs\n    completed_runs = completed_runs + 1,\n\n    -- Set last run date\n    last_run_date = CURDATE(),\n\n    -- CASE 1: If more runs left → schedule next run\n    next_run = CASE\n                  WHEN total_runs IS NULL                       -- unlimited repeat\n                       OR (completed_runs < total_runs - 1)     -- still runs left\n                  THEN DATE_ADD(next_run, INTERVAL frequency_hours HOUR)\n                  ELSE NULL                                     -- no more runs\n               END,\n\n    -- Update status\n    status = CASE\n                WHEN total_runs IS NULL THEN 'active'\n                WHEN completed_runs + 1 >= total_runs THEN 'completed'\n                ELSE 'active'\n             END\n\nWHERE id = {{ $('Get TAsk').item.json.id }};\n",
+        "options": {}
+      },
+      "id": "46766f4f-abef-45b7-9196-93baffe4a4de",
+      "name": "Update Next Run (YES)",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        640
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tbl_followup_tasks \nSET \n    -- CASE 1: IF frequency > 0 AND more runs left → schedule next run\n    next_run = CASE \n                  WHEN frequency_hours > 0\n                       AND (total_runs = 0 \n                            OR completed_runs < total_runs)\n                  THEN DATE_ADD(next_run, INTERVAL frequency_hours HOUR)\n                  ELSE NULL\n               END,\n\n    -- CASE 2: If no next run needed → mark completed\n    status = CASE\n                WHEN frequency_hours = 0\n                     OR (total_runs > 0 AND completed_runs + 1 >= total_runs)\n                THEN 'completed'\n                ELSE 'active'\n             END,\n\n    -- Increase completed_runs only if next run exists\n    completed_runs = CASE\n                        WHEN frequency_hours > 0 \n                             AND (total_runs = 0 \n                                  OR completed_runs < total_runs)\n                        THEN completed_runs + 1\n                        ELSE completed_runs\n                     END,\n\n    user_response = 'no',\n    updated_at = NOW()\nWHERE id = {{ $json[\"id\"] }};\n",
+        "options": {}
+      },
+      "id": "baa9cb75-58cd-4686-ad95-b11ba239b78c",
+      "name": "Update Next Run OR Stop (NO)",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2,
+      "position": [
+        896,
+        816
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM tbl_followup_tasks\nWHERE task_number = {{ $json.task_number }}\n  AND status = 'active';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        864,
+        544
+      ],
+      "id": "ac7852f8-b1a3-4105-b944-6ef0641da00e",
+      "name": "Get TAsk",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM tbl_followup_tasks\nWHERE task_number = {{ $json.task_number }}\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        576,
+        672
+      ],
+      "id": "aa85d63d-1e58-4170-b088-a9434d823850",
+      "name": "Get TAsk1",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\n{{ $('Code in JavaScript1').item.json.body.incoming_text }} message approved and saved successfully\n\nReminders scheduled:\n• {{ $json.schedule_text }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2016,
+        -320
+      ],
+      "id": "a7bd9211-4e79-468d-8e61-91b8a9644407",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.improvement_text }}",
+                    "rightValue": "=",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "id": "72f14263-85f2-4ec9-a274-601027cdb7b6"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2b55e23a-8388-4e44-83fc-83b8d1450174",
+                    "leftValue": "={{ $json.improvement_text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        496,
+        -32
+      ],
+      "id": "697cc4e4-5341-4f81-85cf-3b7c30338e47",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\nOkay — what would you like changed for {{ $json.incoming_text }}?\nReply with the corrected text.\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        816,
+        -128
+      ],
+      "id": "30b2f53a-05e4-48d1-be54-164a8854fccd",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM tbl_followup_staging\nWHERE task_number = {{ $json.task_number }}\n  AND status = 'pending'\nLIMIT 1;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        752,
+        80
+      ],
+      "id": "930053be-4dc3-46e6-8df3-426766141d77",
+      "name": "Get Staging Task (Reject)",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tbl_followup_tasks\nSET status = 'completed'\nWHERE id = {{ $('Get TAsk').item.json.id }}\n  AND (\n        -- Case 1: One-time tasks\n        frequency_hours = 0\n        OR total_runs = 0\n        \n        -- Case 2: Multi-run tasks\n        OR (total_runs > 0 AND completed_runs >= total_runs)\n      );\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1568,
+        640
+      ],
+      "id": "96d95177-15ff-4fb6-8ff0-811785ca62e3",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(MAX(task_number), 0) + 1 AS next_task_number\nFROM tbl_followup_tasks\nWHERE status = 'active';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        928,
+        -320
+      ],
+      "id": "f0c9a78c-769c-44ed-82f3-1e82cfab3cc5",
+      "name": "Execute a SQL query2",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\n{{ $('Code in JavaScript1').item.json.body.incoming_text }} message scheduled successfully\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1824,
+        640
+      ],
+      "id": "064fa42e-d7ac-4d0d-b42d-666ee9daaf8a",
+      "name": "HTTP Request5"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\n{{ $('Code in JavaScript1').item.json.body.incoming_text }} message mark as cancelled successfully\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1168,
+        880
+      ],
+      "id": "24b3f292-39e5-4df2-a509-ba42a358b2c8",
+      "name": "HTTP Request6"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $json;\n\n// Missing fields list\nconst missing = [];\n\n// REQUIRED FIELDS\nif (!d.person_name || d.person_name.trim() === \"\") missing.push(\"Name / Phone\");\nif (!d.raw_task_message || d.raw_task_message.trim() === \"\") missing.push(\"Message\");\nif (!d.frequency || d.frequency.trim() === \"\") missing.push(\"Frequency\");\nif (!d.frequency_hours || d.frequency_hours === 0) missing.push(\"Frequency Hours\");\n\n// OPTIONAL → DO NOT validate\n// scheduled_time  (optional time — your workflow already handles blank case)\n// total_runs      (optional — your model calculates only if duration exists)\n\n// If something missing → Stop & reply\nif (missing.length > 0) {\n  return [\n    {\n      json: {\n        error: true,\n        missing_fields: missing,\n        reply_message:\n          `(BOT REPLY)\\nTo create this follow-up task I need the following missing details:\\n\\n` +\n          missing.map(x => `- ${x}`).join(\"\\n\") +\n          `\\n\\nPlease resend the full information.`\n      }\n    }\n  ];\n}\n\n// If nothing missing → Continue workflow\nreturn [{ json: d }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        400
+      ],
+      "id": "f23d805c-fc1d-4cb5-8d28-0b92d5afcb85",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://192.168.1.16:5050/send-owner-message",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=(BOT REPLY)\nMissing required fields:\n{{ $json.missing_fields.join(\", \") }}\n\nPlease resend complete message.\n\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2144,
+        208
+      ],
+      "id": "87beeecc-874c-4309-ac06-51602a8a9283",
+      "name": "HTTP Request7"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.error }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "053231ed-6f2a-493d-8c70-0ac74747ca18"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "322cad52-b924-4d76-b0c9-814c70e2d65d",
+                    "leftValue": "={{ $json.error }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        1856,
+        400
+      ],
+      "id": "3aaa7e30-76ec-40cf-9cac-695cf742b736",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM tbl_followup_tasks\nWHERE task_number = {{ $('Execute a SQL query2').item.json.next_task_number }}\nORDER BY id DESC\nLIMIT 1;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1568,
+        -320
+      ],
+      "id": "94f27d95-3ac0-48d0-bd33-74f7c678d145",
+      "name": "Execute a SQL query3",
+      "credentials": {
+        "mySql": {
+          "id": "y4vfFzi9yyD4HX9a",
+          "name": "MySQL account 7"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json;\n\nconst scheduleList = [];\nlet nextRun = new Date(row.next_run);\nconst freqHrs = Number(row.frequency_hours);\nconst totalRuns = row.total_runs === null ? null : Number(row.total_runs);\n\n// Unlimited repetition → show only first\nif (totalRuns === null) {\n  scheduleList.push(new Date(nextRun));\n}\n\n// ZERO runs → treat as 1 run\nelse if (totalRuns === 0) {\n  scheduleList.push(new Date(nextRun));\n}\n\n// Normal run count\nelse {\n  for (let i = 0; i < totalRuns; i++) {\n    scheduleList.push(new Date(nextRun));\n    nextRun = new Date(nextRun.getTime() + freqHrs * 3600 * 1000);\n  }\n}\n\n// Format for display\nconst formatted = scheduleList.map(date =>\n  date.toLocaleString(\"en-IN\", {\n    day: \"2-digit\",\n    month: \"short\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n  })\n);\n\nreturn {\n  ...row,\n  schedule_text: formatted.join(\"\\n\")\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        -320
+      ],
+      "id": "538dc72e-1205-4c9e-a5a0-68b1d99d3fdf",
+      "name": "Code in JavaScript4"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "auto.dhokai.co.in",
+            "user-agent": "python-requests/2.32.5",
+            "content-length": "60",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1",
+            "cf-connecting-ip": "43.241.194.117",
+            "cf-ipcountry": "IN",
+            "cf-ray": "9aa9e71aea7040a2-SIN",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-warp-tag-id": "fb1fe08a-0747-4f80-856b-35a71d4dbc42",
+            "connection": "keep-alive",
+            "content-type": "application/json",
+            "x-forwarded-for": "43.241.194.117",
+            "x-forwarded-proto": "https"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "incoming_text": "Followup with 9316381941 to schedule meeting tommorow at 5 PM. and after today repeat it for 6 times everyday",
+            "sender_name": "VedikIn Dev"
+          },
+          "webhookUrl": "https://auto.dhokai.co.in/webhook/73fea5e2-43e3-4aaa-90ea-b56b21e0b9f2",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get Staging Task (Approve)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get TAsk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get TAsk1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    "Insert rows in a table followup staging": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table followup staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Staging Task (Approve)": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Mark Staging Used",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Update Staging (Improved)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Staging (Improved)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Daily 8AM": {
+      "main": [
+        [
+          {
+            "node": "Fetch Due Followups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Due Followups": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Into Send Queue (YES)": {
+      "main": [
+        [
+          {
+            "node": "Update Next Run (YES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get TAsk": {
+      "main": [
+        [
+          {
+            "node": "Insert Into Send Queue (YES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get TAsk1": {
+      "main": [
+        [
+          {
+            "node": "Update Next Run OR Stop (NO)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Next Run (YES)": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Staging Used": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Staging Task (Reject)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Staging Task (Reject)": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query2": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Next Run OR Stop (NO)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request7": {
+      "main": [
+        []
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "71092e84-8565-471e-a587-c983ce1b8de3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ddb2a03e3aaa72f56aa06cd035f3d3eb0c50b3e46cf6c53301284725c691dad4"
+  },
+  "id": "PDi39YLhR1nLwhSI",
+  "tags": []
+}
